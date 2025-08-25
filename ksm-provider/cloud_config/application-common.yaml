@@ -1,0 +1,51 @@
+ksm:
+  endpoints.kafka: ${KSM_KAFKA_HOST:localhost}:9092
+#  endpoints.kafka: 10.24.160.62:9192
+  kafka:
+    streams:
+      threads: 4
+    topics:
+      prefix: ksm
+      start-generation: ${ksm.kafka.topics.prefix}-generation-start
+      mandelbrot-data: ${ksm.kafka.topics.prefix}-mandelbrot-data
+      mandelbrot-calculated: ${ksm.kafka.topics.prefix}-mandelbrot-calculated
+      rendering-complete: ${ksm.kafka.topics.prefix}-rendering-completed
+      completion: ${ksm.kafka.topics.prefix}-completion
+  render:
+    width: 800
+    height: 600
+
+logging:
+  pattern:
+    console: ${CONSOLE_LOG_PATTERN:%clr(%d{${LOG_DATEFORMAT_PATTERN:yyyy-MM-dd HH:mm:ss.SSS}}){faint} %clr(${LOG_LEVEL_PATTERN:-%5p}) %clr(${PID:- }){magenta} %clr(---){faint} %clr([%15.15t]){faint} %clr(%-10.30logger{20}${conteggi.logging.logMethodName}${conteggi.logging.logMethodLine}){cyan} %clr(-%5.50t:){faint} ${conteggi.logging.logMethodSeparator}%m%n${LOG_EXCEPTION_CONVERSION_WORD:%wEx}}
+  level:
+    root: info
+
+conteggi.logging:
+  # see on application-env_XXX files to understand the conteggi.profiled values and why
+  logMethodName: .%M
+  logMethodLine: :%L
+  # "|"
+  logMethodSeparator:
+#  occurrenceDivisor: 100
+
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://${KSM_PROVIDER:localhost}:8079/eureka
+    fetch-registry: false
+  instance:
+    prefer-ip-address: true
+
+
+spring.boot.admin:
+  client:
+#    instance.service-base-url: http://${spring.application.name}:${server.port}
+#    instance:
+#      name: ${spring.application.name}
+#      metadata:
+#        management.context-path: /actuator
+    url: http://${SPRING_BOOT_ADMIN_SERVER_HOST:localhost}:${SPRING_BOOT_ADMIN_SERVER_PORT:8079}/admin
+  # this should be only for service-provider, but?
+  discovery.ignored-services: "*redis*"

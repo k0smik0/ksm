@@ -1,0 +1,51 @@
+logging:
+  pattern:
+    console: ${CONSOLE_LOG_PATTERN:%clr(%d{${LOG_DATEFORMAT_PATTERN:yyyy-MM-dd HH:mm:ss.SSS}}){faint} %clr(${LOG_LEVEL_PATTERN:-%5p}) %clr(${PID:- }){magenta} %clr(---){faint} %clr([%15.15t]){faint} %clr(%-30.30logger{20}${ksm.logging.logMethodName}${ksm.logging.logMethodLine}){cyan} %clr(:){faint} ${ksm.logging.logMethodSeparator}%m%n${LOG_EXCEPTION_CONVERSION_WORD:%wEx}}
+  level:
+    root: info
+
+ksm.logging:
+  logMethodName: .%M
+  # ":%L" if u want log method line (expensive), or empty if u do not want
+  logMethodLine: :%L
+#  logMethodSeparator: "|"
+  logMethodSeparator:
+#  occurrenceDivisor: 100
+
+
+server:
+  port: 8079
+
+spring:
+  application.name: ksm-provider
+  profiles.active: native
+  cloud.config.server:
+    prefix: /config
+    native:
+      search-locations: ${KSM_PROVIDER_CLOUD_CONFIG_PATH:cloud_config}
+#    default-label: main
+  boot.admin:
+    context-path: /admin
+    discovery.ignored-services: "*redis*, *provider*"
+    ui.title: "KSM Admin Server"
+
+management.security.enabled: false
+
+eureka:
+  instance:
+    hostname: ${KSM_PROVIDER:localhost}
+    instanceId: ${spring.application.name}--${random.uuid}
+  client:
+    register-with-eureka: false
+    fetch-registry: true
+    service-url.defaultZone: http://${KSM_PROVIDER_HOST:localhost}:${server.port}/eureka/
+#spring.main.allow-circular-references: true
+
+#logging:
+#  level:
+#    org.springframework.cloud.config: DEBUG
+#    net.iubris.ksm: DEBUG
+
+management:
+  endpoints.web.exposure.include: "*"
+  endpoint.health.show-details: always

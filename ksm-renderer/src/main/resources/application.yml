@@ -1,0 +1,11 @@
+spring:
+  application.name: ksm-renderer
+  config.import: configserver:http://${KSM_PROVIDER:localhost}:8079/config
+#  cloud:
+#    config:
+#      enabled: true
+#      uri: http://localhost:8761
+  profiles.include: common
+
+server:
+  port: 8083

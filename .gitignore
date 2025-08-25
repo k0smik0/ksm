@@ -1,0 +1,10 @@
+
+**/target
+**/*.class
+**/*.jar
+**/*.png
+
+**/*.classpath
+**/*.project
+**/*.settings
+**/*.factorypath
