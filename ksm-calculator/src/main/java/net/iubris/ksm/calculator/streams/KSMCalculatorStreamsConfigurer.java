@@ -3,8 +3,8 @@ package net.iubris.ksm.calculator.streams;
 import lombok.extern.log4j.Log4j2;
 
 import net.iubris.ksm.calculator.service.CalculatorService;
-import net.iubris.ksm.common.dto.MandelbrotGeneratedData;
-import net.iubris.ksm.common.dto.MandelbrotResult;
+import net.iubris.ksm.common.dtos.MandelbrotGenerationData;
+import net.iubris.ksm.common.dtos.MandelbrotResult;
 import net.iubris.ksm.common.streams.KSMStreamsConfigurer;
 
 import org.apache.kafka.common.serialization.Serde;
@@ -40,11 +40,11 @@ public class KSMCalculatorStreamsConfigurer extends KSMStreamsConfigurer {
 
 		final StreamsBuilder streamsBuilder = new StreamsBuilder();
 
-		final Serde<MandelbrotGeneratedData> mandelbrotDataSerde = Serdes
+		final Serde<MandelbrotGenerationData> mandelbrotDataSerde = Serdes
 			.serdeFrom(
 					new JsonSerializer<>(),
-					new JsonDeserializer<>(MandelbrotGeneratedData.class));
-		final KStream<String, MandelbrotGeneratedData> generateDataSstream = streamsBuilder
+					new JsonDeserializer<>(MandelbrotGenerationData.class));
+		final KStream<String, MandelbrotGenerationData> generateDataSstream = streamsBuilder
 			.stream(ksmConfigurationProperties.getKafka().getTopics().getMandelbrotData(),
 					Consumed.with(Serdes.String(), mandelbrotDataSerde));
 

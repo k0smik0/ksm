@@ -15,8 +15,8 @@
   <description>KSM Provider with Spring Cloud Config Server, Eureka, Kubernetes and Boot Admin</description>
 
   <properties>
-    <spring-cloud.version>2024.0.0</spring-cloud.version>
-    <spring-boot-admin.version>3.3.4</spring-boot-admin.version>
+
+
   </properties>
 
   <dependencies>

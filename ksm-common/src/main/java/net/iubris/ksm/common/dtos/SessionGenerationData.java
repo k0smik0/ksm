@@ -1,4 +1,4 @@
-package net.iubris.ksm.common.dto;
+package net.iubris.ksm.common.dtos;
 
 import java.io.Serializable;
 
@@ -17,7 +17,7 @@ import lombok.NoArgsConstructor;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class GenerationData implements Serializable {
+public class SessionGenerationData implements Serializable {
 
 	private static final long serialVersionUID = -2388761831976206970L;
 
@@ -27,7 +27,7 @@ public class GenerationData implements Serializable {
 	private long completionTime;
 	private int totalPointsGenerated;
 
-	public GenerationData(final String sessionId, final GenerationStatus status) {
+	public SessionGenerationData(final String sessionId, final GenerationStatus status) {
 		this.sessionId = sessionId;
 		this.status = status;
 //		this.completionTime = System.currentTimeMillis();

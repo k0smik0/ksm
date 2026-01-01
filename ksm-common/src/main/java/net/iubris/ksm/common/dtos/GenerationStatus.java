@@ -1,4 +1,4 @@
-package net.iubris.ksm.common.dto;
+package net.iubris.ksm.common.dtos;
 
 /**
  * Enumeration representing the status of Mandelbrot generation process

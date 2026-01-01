@@ -2,52 +2,83 @@ package net.iubris.ksm.generator.service;
 
 import java.util.stream.IntStream;
 
+import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
 
 import net.iubris.ksm.common.config.KSMConfigurationProperties;
-import net.iubris.ksm.common.dto.GenerationData;
-import net.iubris.ksm.common.dto.GenerationStatus;
-import net.iubris.ksm.common.dto.MandelbrotGeneratedData;
+import net.iubris.ksm.common.dtos.GenerationStatus;
+import net.iubris.ksm.common.dtos.MandelbrotGenerationData;
+import net.iubris.ksm.common.dtos.MandelbrotRequest;
+import net.iubris.ksm.common.dtos.Pair;
+import net.iubris.ksm.common.dtos.PaletteType;
+import net.iubris.ksm.common.dtos.SessionGenerationData;
+import net.iubris.ksm.generator.dtos.MandelbrotBoundary;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.core.KafkaTemplate;
 
 /**
- *
  * @author massimiliano.leone@iubris.net
- *
  *         20 ago 2025
- *
  */
 @Log4j2
+@RequiredArgsConstructor
 @Configuration
 public class GeneratorService {
 
-	@Autowired
-	private KSMConfigurationProperties ksmConfigurationProperties;
+	private final KSMConfigurationProperties ksmConfigurationProperties;
 
-	@Autowired
-	private KafkaTemplate<String, Object> kafkaTemplate;
+	private final KafkaTemplate<String, Object> kafkaTemplate;
 
-	public void generate(final String sessionId, final int width, final int height) {
-		log.info("Starting Mandelbrot generation with sessionId: {} for {}x{}", sessionId, width, height);
-		final GenerationData startedMessage = new GenerationData(
+	public void generate(final MandelbrotRequest mandelbrotRequest) {
+//		log.info("Starting Mandelbrot generation with request: {} for {}x{}", sessionId, width, height);
+
+		final MandelbrotBoundary mandelbrotConfig = MandelbrotBoundary.builder()
+			.focusPointReal(mandelbrotRequest.getFocusPointReal())
+			.focusPointImag(mandelbrotRequest.getFocusPointImag())
+			.leftSpan(mandelbrotRequest.getLeftSpan())
+			.rightSpan(mandelbrotRequest.getRightSpan())
+			.verticalSpan(mandelbrotRequest.getVerticalSpan())
+			.magnification(mandelbrotRequest.getMagnification())
+			.build();
+
+		// Get viewport bounds from MandelbrotConfig for custom zoom
+		final double minReal = mandelbrotConfig.getMinReal();
+		final double maxReal = mandelbrotConfig.getMaxReal();
+		final double minImag = mandelbrotConfig.getMinImag();
+		final double maxImag = mandelbrotConfig.getMaxImag();
+
+		log.info("Viewport bounds: real=[{}, {}], imag=[{}, {}]", minReal, maxReal, minImag, maxImag);
+
+		final String sessionId = mandelbrotRequest.getSessionId();
+		final int width = mandelbrotRequest.getWidth();
+		final int height = mandelbrotRequest.getHeight();
+		final int escapeThresholdAsMaxIterations = mandelbrotRequest.getEscapeThresholdAsMaxIterations();
+
+		final SessionGenerationData generationData = new SessionGenerationData(
 				sessionId,
 				GenerationStatus.STARTED);
-		startedMessage.setStartTime(System.currentTimeMillis());
-		kafkaTemplate.send(ksmConfigurationProperties.getKafka().getTopics().getCompletion(), sessionId, startedMessage);
+		generationData.setStartTime(System.currentTimeMillis());
+		kafkaTemplate.send(ksmConfigurationProperties.getKafka().getTopics().getCompletion(), sessionId, generationData);
 
-		final int w = width;
-		final int h = height;
-		IntStream.range(0, w)
+		final PaletteType paletteType = PaletteType.valueOf(mandelbrotRequest.getPaletteType());
+
+		IntStream.range(0, width)
 			.parallel()
 			.boxed()
-			.flatMap(x -> IntStream.range(0, h)
+			.flatMap(x -> IntStream.range(0, height)
 				.boxed()
+				.parallel()
 				.map(y -> new Pair<>(x, y)))
 			.map(p -> {
-				final MandelbrotGeneratedData data = new MandelbrotGeneratedData(sessionId, p.first, p.second, width, height);
+				final Integer x = p.first();
+				final Integer y = p.second();
+				final MandelbrotGenerationData data = new MandelbrotGenerationData(
+						sessionId, x, y,
+						width, height,
+						minReal, maxReal, minImag, maxImag,
+						escapeThresholdAsMaxIterations,
+						paletteType);
 				return data;
 			})
 			.forEach(data -> kafkaTemplate.send(ksmConfigurationProperties.getKafka().getTopics().getMandelbrotData(), data.getSessionId(), data));
@@ -55,16 +86,13 @@ public class GeneratorService {
 		final int totalPointsGenerated = width * height;
 		log.info("Sent {} data points for sessionId: {}", totalPointsGenerated, sessionId);
 
-		final GenerationData completionMessage = new GenerationData(
+		final SessionGenerationData completionMessage = new SessionGenerationData(
 				sessionId,
 				GenerationStatus.COMPLETED);
 		completionMessage.setCompletionTime(System.currentTimeMillis());
 		completionMessage.setTotalPointsGenerated(totalPointsGenerated);
 		kafkaTemplate.send(ksmConfigurationProperties.getKafka().getTopics().getCompletion(), sessionId, completionMessage);
 		log.info("Generation completed for sessionId: {}", sessionId);
-	}
-
-	private static record Pair<T, U>(T first, U second) {
 	}
 
 }

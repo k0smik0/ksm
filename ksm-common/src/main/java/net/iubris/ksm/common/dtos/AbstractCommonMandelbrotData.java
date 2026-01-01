@@ -1,4 +1,4 @@
-package net.iubris.ksm.common.dto;
+package net.iubris.ksm.common.dtos;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;

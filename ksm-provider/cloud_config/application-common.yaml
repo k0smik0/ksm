@@ -3,7 +3,7 @@ ksm:
 #  endpoints.kafka: 10.24.160.62:9192
   kafka:
     streams:
-      threads: 4
+      threads: 16
     topics:
       prefix: ksm
       start-generation: ${ksm.kafka.topics.prefix}-generation-start

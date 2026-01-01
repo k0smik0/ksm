@@ -7,7 +7,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import net.iubris.ksm.common.dto.MandelbrotResult;
+import net.iubris.ksm.common.dtos.MandelbrotResult;
 
 @Data
 @NoArgsConstructor

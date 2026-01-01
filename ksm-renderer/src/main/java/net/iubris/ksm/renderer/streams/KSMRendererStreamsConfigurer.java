@@ -4,9 +4,9 @@ import java.time.Duration;
 
 import lombok.extern.log4j.Log4j2;
 
-import net.iubris.ksm.common.dto.GenerationData;
-import net.iubris.ksm.common.dto.GenerationStartMessage;
-import net.iubris.ksm.common.dto.MandelbrotResult;
+import net.iubris.ksm.common.dtos.MandelbrotRequest;
+import net.iubris.ksm.common.dtos.MandelbrotResult;
+import net.iubris.ksm.common.dtos.SessionGenerationData;
 import net.iubris.ksm.common.streams.KSMStreamsConfigurer;
 import net.iubris.ksm.renderer.dto.MandelbrotActivity;
 import net.iubris.ksm.renderer.dto.RenderingCompletionMessage;
@@ -49,10 +49,10 @@ public class KSMRendererStreamsConfigurer extends KSMStreamsConfigurer {
 		final StreamsBuilder streamsBuilder = new StreamsBuilder();
 
 		// 1) Control topic stream for 'start' messages - aggregate and enrich MandelbrotActivity
-		final Serde<GenerationStartMessage> serdeForGenerationStartMessage = Serdes.serdeFrom(
+		final Serde<MandelbrotRequest> serdeForGenerationStartMessage = Serdes.serdeFrom(
 				new JsonSerializer<>(),
-				new JsonDeserializer<>(GenerationStartMessage.class));
-		final KGroupedStream<String, GenerationStartMessage> startControlStream = streamsBuilder
+				new JsonDeserializer<>(MandelbrotRequest.class));
+		final KGroupedStream<String, MandelbrotRequest> startControlStream = streamsBuilder
 			.stream(ksmConfigurationProperties.getKafka().getTopics().getStartGeneration(),
 					Consumed.with(serdeForString, serdeForGenerationStartMessage))
 			.groupByKey(Grouped.with(serdeForString, serdeForGenerationStartMessage));
@@ -66,11 +66,11 @@ public class KSMRendererStreamsConfigurer extends KSMStreamsConfigurer {
 					Consumed.with(serdeForString, serdeForMandelbrotResult))
 			.groupByKey(Grouped.with(serdeForString, serdeForMandelbrotResult));
 
-		// 3) Control topic stream for 'completed generation' messages - aggregate and enrich MandelbrotActivity
-		final Serde<GenerationData> serdeForGenerationCompletionMessage = Serdes.serdeFrom(
+		// 3) Control topic stream for 'completed generation+computation' messages - aggregate and enrich MandelbrotActivity
+		final Serde<SessionGenerationData> serdeForGenerationCompletionMessage = Serdes.serdeFrom(
 				new JsonSerializer<>(),
-				new JsonDeserializer<>(GenerationData.class));
-		final KGroupedStream<String, GenerationData> completionControlStream = streamsBuilder
+				new JsonDeserializer<>(SessionGenerationData.class));
+		final KGroupedStream<String, SessionGenerationData> generationWithComputationCompletionStream = streamsBuilder
 			.stream(ksmConfigurationProperties.getKafka().getTopics().getCompletion(),
 					Consumed.with(serdeForString, serdeForGenerationCompletionMessage))
 			.groupByKey(Grouped.with(serdeForString, serdeForGenerationCompletionMessage));
@@ -79,7 +79,7 @@ public class KSMRendererStreamsConfigurer extends KSMStreamsConfigurer {
 		final Serde<RenderingCompletionMessage> serdeRenderingCompletionMessage = Serdes.serdeFrom(
 				new JsonSerializer<>(),
 				new JsonDeserializer<>(RenderingCompletionMessage.class));
-		final KGroupedStream<String, RenderingCompletionMessage> renderingCompleteStream = streamsBuilder
+		final KGroupedStream<String, RenderingCompletionMessage> renderingCompletionStream = streamsBuilder
 			.stream(ksmConfigurationProperties.getKafka().getTopics().getRenderingComplete(),
 					Consumed.with(serdeForString, serdeRenderingCompletionMessage))
 			.groupByKey(Grouped.with(serdeForString, serdeRenderingCompletionMessage));
@@ -88,10 +88,10 @@ public class KSMRendererStreamsConfigurer extends KSMStreamsConfigurer {
 
 		// Use cogroup to combine all streams with shared aggregation
 		final KTable<String, MandelbrotActivity> activityTable = startControlStream
-			.cogroup(rendererAggregator::applyForStart)
-			.cogroup(dataStream, rendererAggregator::applyForData)
-			.cogroup(completionControlStream, rendererAggregator::applyForCompletion)
-			.cogroup(renderingCompleteStream, rendererAggregator::applyForRenderingComplete)
+			.cogroup(rendererAggregator::doOnStart)
+			.cogroup(dataStream, rendererAggregator::doOnData)
+			.cogroup(generationWithComputationCompletionStream, rendererAggregator::doOnGenerationWithComputationCompletion)
+			.cogroup(renderingCompletionStream, rendererAggregator::doOnRenderingCompletion)
 			.aggregate(activityInitializer,
 //					Named.as(AGGREGATING_STORE),
 //					Materialized.with(serdeForString, serdeForMandelbrotActivity)

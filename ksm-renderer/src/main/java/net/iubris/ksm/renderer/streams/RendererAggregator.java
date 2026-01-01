@@ -3,9 +3,9 @@ package net.iubris.ksm.renderer.streams;
 import lombok.AllArgsConstructor;
 import lombok.extern.log4j.Log4j2;
 
-import net.iubris.ksm.common.dto.GenerationData;
-import net.iubris.ksm.common.dto.GenerationStartMessage;
-import net.iubris.ksm.common.dto.MandelbrotResult;
+import net.iubris.ksm.common.dtos.MandelbrotRequest;
+import net.iubris.ksm.common.dtos.MandelbrotResult;
+import net.iubris.ksm.common.dtos.SessionGenerationData;
 import net.iubris.ksm.renderer.dto.MandelbrotActivity;
 import net.iubris.ksm.renderer.dto.RenderingCompletionMessage;
 import net.iubris.ksm.renderer.service.UpdaterService;
@@ -18,35 +18,28 @@ public class RendererAggregator
 
 	private final UpdaterService updaterService;
 
-	/*-
-	@Override
-	public KeyValue<String, MandelbrotActivity> apply(final String key, final MandelbrotActivity value, final KeyValue<String, MandelbrotActivity> aggregate) {
-		return null;
-	}
-	*/
-
-	public MandelbrotActivity applyForStart(final String sessionId, final GenerationStartMessage startMessage, final MandelbrotActivity currentActivity) {
+	public MandelbrotActivity doOnStart(final String sessionId, final MandelbrotRequest mandelbrotRequest, final MandelbrotActivity currentActivity) {
 		// Initialize if first time
 		if (currentActivity.getSessionId() == null) {
 			currentActivity.setSessionId(sessionId);
 		}
 
-		currentActivity.markGenerationStarted(startMessage.getWidth(), startMessage.getHeight());
-		updaterService.clearImage();
+		currentActivity.markGenerationStarted(mandelbrotRequest.getWidth(), mandelbrotRequest.getHeight());
+		updaterService.clearImage(sessionId);
 		log.info("Generation started for session: {} - image cleared", sessionId);
 
 		return currentActivity;
 	}
 
-	public MandelbrotActivity applyForData(final String sessionId, final MandelbrotResult result, final MandelbrotActivity currentActivity) {
+	public MandelbrotActivity doOnData(final String sessionId, final MandelbrotResult result, final MandelbrotActivity currentActivity) {
 		// Initialize if first time
 		if (currentActivity.getSessionId() == null) {
 			currentActivity.setSessionId(sessionId);
 		}
 
-		// Render the pixel as part of processing
-		final int color = updaterService.getColor(result.getIteration());
-		updaterService.updatePixelInImage(result.getX(), result.getY(), color);
+		// Render the pixel with multicolor gradient using final z values
+//		final int color = updaterService.getColor(result.getIteration(), result.getFinalReal(), result.getFinalImag());
+		updaterService.updatePixelInImage(sessionId, result.getX(), result.getY(), result.getColor());
 
 		currentActivity.incrementDataReceived();
 		log.debug("Rendered pixel at ({}, {}) for session: {}", result.getX(), result.getY(), sessionId);
@@ -54,20 +47,20 @@ public class RendererAggregator
 		return currentActivity;
 	}
 
-	public MandelbrotActivity applyForCompletion(final String sessionId, final GenerationData completionMessage, final MandelbrotActivity currentActivity) {
-		// Initialize if first time
+	public MandelbrotActivity doOnGenerationWithComputationCompletion(final String sessionId, final SessionGenerationData completionMessage, final MandelbrotActivity currentActivity) {
+		// Initialize if first time - really ?
 		if (currentActivity.getSessionId() == null) {
 			currentActivity.setSessionId(sessionId);
 		}
 
-		currentActivity.markGenerationCompleted(completionMessage.getTotalPointsGenerated());
+		currentActivity.markGenerationWithComputationCompleted(completionMessage.getTotalPointsGenerated());
 		log.info("Mandelbrot generation completed for session: {}", sessionId);
 
 		return currentActivity;
 	}
 
-	public MandelbrotActivity applyForRenderingComplete(final String sessionId, final RenderingCompletionMessage renderingMessage, final MandelbrotActivity currentActivity) {
-		// Initialize if first time
+	public MandelbrotActivity doOnRenderingCompletion(final String sessionId, final RenderingCompletionMessage renderingMessage, final MandelbrotActivity currentActivity) {
+		// Initialize if first time - really ?
 		if (currentActivity.getSessionId() == null) {
 			currentActivity.setSessionId(sessionId);
 		}

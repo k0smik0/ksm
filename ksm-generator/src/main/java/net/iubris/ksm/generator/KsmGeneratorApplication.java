@@ -29,7 +29,7 @@ public class KsmGeneratorApplication {
 
 	@Bean
 	CommandLineRunner commandLineRunner() {
-		return args -> log.info("Hello! {} started successfully, {}", () -> KsmGeneratorApplication.class.getSimpleName());
+		return args -> log.info("Hello! '{}' started successfully", () -> KsmGeneratorApplication.class.getSimpleName());
 	}
 
 }

@@ -5,27 +5,140 @@
 </head>
 <body>
 <h1>Mandelbrot Renderer</h1>
+
+<div style="margin-bottom: 20px; padding: 10px; border: 1px solid #ccc; background-color: #f9f9f9;">
+    <h3>Mandelbrot Configuration</h3>
+    <table>
+        <tr>
+            <td><label for="focusPointReal">Focus Point Real:</label></td>
+            <td><input type="number" id="focusPointReal" step="0.1" value="-0.3" style="width: 100px;"></td>
+            <td style="padding-left: 20px;"><label for="focusPointImaginary">Focus Point Imaginary:</label></td>
+            <td><input type="number" id="focusPointImag" step="0.1" value="0.0" style="width: 100px;"></td>
+        </tr>
+        <tr>
+            <td><label for="magnification">Magnification:</label></td>
+            <td><input type="number" id="magnification" step="0.1" value="1.2" style="width: 100px;"></td>
+            <td style="padding-left: 20px;"><label for="escapeThreshold">maxIterations / escapeThreshold:</label></td>
+            <td><input type="number" id="escapeThreshold" value="256" style="width: 100px;"></td>
+        </tr>
+        <tr>
+            <td><label for="leftSpan">Left Span:</label></td>
+            <td><input type="number" id="leftSpan" step="0.1" value="2.0" style="width: 100px;"></td>
+            <td style="padding-left: 20px;"><label for="rightSpan">Right Span:</label></td>
+            <td><input type="number" id="rightSpan" step="0.1" value="1.0" style="width: 100px;"></td>
+        </tr>
+        <tr>
+            <td><label for="verticalSpan">Vertical Span:</label></td>
+            <td><input type="number" id="verticalSpan" step="0.1" value="1.5" style="width: 100px;"></td>
+            <td style="padding-left: 20px;"><label for="paletteType">Palette Type:</label></td>
+            <td>
+                <select id="paletteType" style="width: 150px;">
+                    <option value="SPECTRUM_INTERPOLATION" selected>Multicolor Gradient</option>
+                    <option value="PHASE_SHIFTED_SINE_WAVES">Wave-based Rainbow</option>
+                </select>
+            </td>
+        </tr>
+        <tr>
+            <td><label for="width">Width:</label></td>
+            <td><input type="number" id="width" value="800" style="width: 100px;"></td>
+            <td style="padding-left: 20px;"><label for="height">Height:</label></td>
+            <td><input type="number" id="height" value="600" style="width: 100px;"></td>
+        </tr>
+    </table>
+</div>
+
 <button onclick="start()">Start Generation</button>
 <br/>
 <canvas id="canvas" width="800" height="600"></canvas>
+<div id="info">
+  <table border="1">
+    <thead>
+    <tr>
+      <th>Session Id</th>
+      <th>Threads</th>
+      <th>Generation+Calculation spent</th>
+      <th>Rendering spent</th>
+      <th>Total Spent</th>
+    </thead>
+    <tbody id="info-body">
+
+      <!--
+      <tr>
+        <td>{{sessionId}}</td>
+        <td>{{threads}}</td>
+        <td>{{generationSpent}}</td>
+        <td>{{calculationSpent}}</td>
+        <td>{{renderingSpent}}</td>
+        <td>{{totalSpent}}</td>
+      </tr>
+      -->
+
+    </tbody>
+  </table>
+</div>
 
 <script>
+    var sessionId;
+
     function start() {
-        fetch("/start", {method: "POST"});
+      // Collect configuration values from input fields
+      var config = {
+        focusPointReal: parseFloat(document.getElementById("focusPointReal").value),
+        focusPointImag: parseFloat(document.getElementById("focusPointImag").value),
+        magnification: parseFloat(document.getElementById("magnification").value),
+        leftSpan: parseFloat(document.getElementById("leftSpan").value),
+        rightSpan: parseFloat(document.getElementById("rightSpan").value),
+        verticalSpan: parseFloat(document.getElementById("verticalSpan").value),
+        escapeThresholdAsMaxIterations: parseInt(document.getElementById("escapeThreshold").value),
+        paletteType: document.getElementById("paletteType").value,
+        width: parseInt(document.getElementById("width").value),
+        height: parseInt(document.getElementById("height").value)
+      };
+
+      console.log("Starting with config:", config);
+
+      fetch("/start", {
+        method: "POST",
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(config)
+      })
+      .then(response => {
+        response.json().then(data => {
+          sessionId = data.sessionId;
+          console.log("sessionId: "+sessionId);
+        });
+      });
     }
 
     var canvas = document.getElementById("canvas");
     var ctx = canvas.getContext("2d");
 
     function loadImage() {
-        var img = new Image();
-        img.onload = function() {
-            ctx.drawImage(img, 0, 0);
-        }
-        img.src = "/image?t=" + new Date().getTime();
+      if (sessionId === undefined) {
+            return;
+      }
+      var img = new Image();
+      img.onload = function() {
+          ctx.drawImage(img, 0, 0);
+      }
+      img.src = "/image?sessionId=" + sessionId + "&t=" + new Date().getTime();
     }
 
-    setInterval(loadImage, 1000);
+    function updateInfo() {
+        if (sessionId === undefined) {
+              return;
+        }
+        fetch("/info?sessionId=" + sessionId + "&t=" + new Date().getTime())
+            .then(response => response.text())
+            .then(html => {
+                document.getElementById("info-body").innerHTML = html;
+            });
+    }
+
+    setInterval(loadImage, 500);
+    setInterval(updateInfo, 500);
 </script>
 </body>
 </html>
