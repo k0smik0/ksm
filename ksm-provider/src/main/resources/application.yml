@@ -13,8 +13,7 @@ ksm.logging:
 #  occurrenceDivisor: 100
 
 
-server:
-  port: 8079
+server.port: 9989
 
 spring:
   application.name: ksm-provider
@@ -29,16 +28,20 @@ spring:
     discovery.ignored-services: "*redis*, *provider*"
     ui.title: "KSM Admin Server"
 
-management.security.enabled: false
-
 eureka:
   instance:
-    hostname: ${KSM_PROVIDER:localhost}
+    healthCheckUrlPath: /actuator/health
+#    hostname: ${KSM_PROVIDER_HOST:localhost}
     instanceId: ${spring.application.name}--${random.uuid}
+    leaseRenewalIntervalInSeconds: 5
+    preferIpAddress: true
+  server:
+    enableSelfPreservation: false
   client:
-    register-with-eureka: false
-    fetch-registry: true
-    service-url.defaultZone: http://${KSM_PROVIDER_HOST:localhost}:${server.port}/eureka/
+    enabled: true
+    fetchRegistry: true
+    registerWithEureka: false
+    serviceUrl.defaultZone: http://${KSM_PROVIDER_HOST:localhost}:${KSM_PROVIDER_PORT:9989}/eureka/
 #spring.main.allow-circular-references: true
 
 #logging:
@@ -48,4 +51,11 @@ eureka:
 
 management:
   endpoints.web.exposure.include: "*"
-  endpoint.health.show-details: always
+  endpoint:
+    health.show-details: ALWAYS
+    metrics.access: UNRESTRICTED
+    shutdown.access: UNRESTRICTED
+  security.enabled: false
+  info.env.enabled: true
+
+info.tags.security: insecure

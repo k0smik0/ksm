@@ -9,5 +9,6 @@ package net.iubris.ksm.common.config;
 public class Constants {
 
 	public static final String KSM_NAMESPACE = "net.iubris.ksm";
+	public static final long MAX_TASK_TIMEOUT_IN_MINUTES = 0;
 
 }

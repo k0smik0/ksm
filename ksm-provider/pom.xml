@@ -5,17 +5,16 @@
   <parent>
     <groupId>net.iubris.ksm</groupId>
     <artifactId>ksm</artifactId>
-    <version>1.0-SNAPSHOT</version>
+    <version>1.1-SNAPSHOT</version>
   </parent>
 
   <artifactId>ksm-provider</artifactId>
   <packaging>jar</packaging>
 
   <name>ksm-provider</name>
-  <description>KSM Provider with Spring Cloud Config Server, Eureka, Kubernetes and Boot Admin</description>
+  <description>KSM Provider with Spring Cloud Config Server, Eureka, Kubernetes and Spring Boot Admin</description>
 
   <properties>
-
 
   </properties>
 
@@ -60,7 +59,6 @@
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-security</artifactId>
     </dependency>
-
 
     <dependency>
       <groupId>org.projectlombok</groupId>

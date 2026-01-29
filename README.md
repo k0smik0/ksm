@@ -56,10 +56,10 @@ KSM is a microservices-based application that generates and renders Mandelbrot f
 - Improved code maintainability and consistency
 
 ## Service Ports
-- **ksm-provider**: 8761 (Eureka, Config Server, Admin Server)
+- **ksm-provider**: 9989 (Eureka, Config Server, Admin Server)
 - **ksm-generator**: 8081
 - **ksm-calculator**: 8082
-- **ksm-renderer**: 8080
+- **ksm-renderer**: 8083
 
 ## Kafka Topics
 - `topic-start-generation`: Triggers generation start

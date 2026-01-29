@@ -9,8 +9,8 @@ import org.springframework.cloud.client.discovery.EnableDiscoveryClient;
 import org.springframework.cloud.config.server.EnableConfigServer;
 import org.springframework.cloud.netflix.eureka.server.EnableEurekaServer;
 import org.springframework.context.annotation.Bean;
-import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.config.annotation.web.configuration.WebSecurityCustomizer;
+import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 
 import de.codecentric.boot.admin.server.config.EnableAdminServer;
 
@@ -28,17 +28,10 @@ public class KsmProviderApplication {
 		log.info("KSM Provider Application started successfully");
 	}
 
-	/*-
 	@Bean
 	public WebSecurityCustomizer webSecurityCustomizer() {
 		return web -> web.ignoring()
 			.requestMatchers(new AntPathRequestMatcher("/**"));
-	}
-	*/
-
-	@Bean
-	protected SecurityFilterChain filterChain(final HttpSecurity http) throws Exception {
-		return http.csrf(c -> c.ignoringRequestMatchers("/**")).build();
 	}
 
 	@Bean

@@ -5,12 +5,15 @@ import java.util.Map;
 
 import jakarta.annotation.PostConstruct;
 
+import io.micrometer.core.instrument.MeterRegistry;
+
 import lombok.extern.log4j.Log4j2;
 
 import net.iubris.ksm.common.config.KSMConfigurationProperties;
 
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.clients.producer.ProducerRecord;
+import org.apache.kafka.common.TopicPartition;
 import org.apache.kafka.common.serialization.Serdes;
 import org.apache.kafka.streams.KafkaStreams;
 import org.apache.kafka.streams.StreamsConfig;
@@ -22,9 +25,12 @@ import org.apache.kafka.streams.errors.ProcessingExceptionHandler;
 import org.apache.kafka.streams.errors.ProductionExceptionHandler;
 import org.apache.kafka.streams.errors.StreamsUncaughtExceptionHandler.StreamThreadExceptionResponse;
 import org.apache.kafka.streams.processor.ProcessorContext;
+import org.apache.kafka.streams.processor.StateRestoreListener;
 import org.apache.kafka.streams.processor.api.Record;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.actuate.autoconfigure.metrics.MeterRegistryCustomizer;
+import org.springframework.context.annotation.Bean;
 import org.springframework.kafka.config.KafkaStreamsConfiguration;
 
 /**
@@ -35,7 +41,7 @@ import org.springframework.kafka.config.KafkaStreamsConfiguration;
  *
  */
 @Log4j2
-public abstract class KSMStreamsConfigurer {
+public abstract class AbstractKSMStreamsConfigurer {
 
 	@Value("${spring.application.name}")
 	private String applicationName;
@@ -48,22 +54,22 @@ public abstract class KSMStreamsConfigurer {
 
 	@PostConstruct
 	private void init() {
-		start();
+		buildKafkaStreams();
 	}
 
-	private void start() {
+	private void buildKafkaStreams() {
 		final Topology topology = buildTopology();
 		log.info("topology: begin");
 		log.info(topology.describe().toString());
 		log.info("topology: end");
 
-		final KafkaStreamsConfiguration kafkaStreamsConfiguration = KSMStreamsConfigurer.buildKafkaStreamsConfiguration(ksmConfigurationProperties, applicationName);
-
+		final KafkaStreamsConfiguration kafkaStreamsConfiguration = buildKafkaStreamsConfiguration(ksmConfigurationProperties, applicationName);
 		final StreamsConfig streamsConfig = new StreamsConfig(kafkaStreamsConfiguration.asProperties());
+
 		final KafkaStreams kafkaStreams = new KafkaStreams(topology, streamsConfig);
+		kafkaStreams.setGlobalStateRestoreListener(new ConsoleGlobalRestoreListerner());
 		topologyStreamsBucket.setKafkaStreams(kafkaStreams);
 		kafkaStreams.setUncaughtExceptionHandler(exception -> StreamThreadExceptionResponse.REPLACE_THREAD);
-		kafkaStreams.start();
 	}
 
 	protected abstract Topology buildTopology();
@@ -142,6 +148,39 @@ public abstract class KSMStreamsConfigurer {
 					exception);
 			return ProductionExceptionHandlerResponse.CONTINUE;
 		}
+	}
+
+	public class ConsoleGlobalRestoreListerner implements StateRestoreListener {
+
+		@Override
+		public void onRestoreStart(final TopicPartition topicPartition,
+				final String storeName,
+				final long startingOffset,
+				final long endingOffset) {
+			log.info("Started restoration of {} partition {} - total records to be restored: {}",
+					() -> storeName, topicPartition::partition, () -> (endingOffset - startingOffset));
+		}
+
+		@Override
+		public void onBatchRestored(final TopicPartition topicPartition,
+				final String storeName,
+				final long batchEndOffset,
+				final long numRestored) {
+			log.info("Restored batch {} for {} partition {}", () -> numRestored, () -> storeName, topicPartition::partition);
+		}
+
+		@Override
+		public void onRestoreEnd(final TopicPartition topicPartition,
+				final String storeName,
+				final long totalRestored) {
+			log.info("Restoration complete for {} partition {}", () -> storeName, topicPartition::partition);
+		}
+	}
+
+	@Bean
+	public MeterRegistryCustomizer<MeterRegistry> kafkaStreamsMetricsCustomizer(final TopologyStreamsBucket topologyStreamsBucket) {
+		return registry -> topologyStreamsBucket.getKafkaStreams().metrics()
+			.forEach((name, metric) -> registry.gauge("kafka_streams." + name.name(), metric, value -> (double) metric.metricValue()));
 	}
 
 }

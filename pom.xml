@@ -4,19 +4,22 @@
 
   <groupId>net.iubris.ksm</groupId>
   <artifactId>ksm</artifactId>
-  <version>1.0-SNAPSHOT</version>
+  <version>1.1-SNAPSHOT</version>
   <packaging>pom</packaging>
 
   <name>ksm</name>
 
   <properties>
     <java.version>21</java.version>
-    <spring-boot.version>3.5.9</spring-boot.version>
+    <spring-boot.version>3.5.6</spring-boot.version>
     <spring-cloud.version>2025.0.0</spring-cloud.version>
     <maven.compiler.source>${java.version}</maven.compiler.source>
     <maven.compiler.target>${java.version}</maven.compiler.target>
     <spring-boot-admin.version>3.5.6</spring-boot-admin.version>
     <kafka.version>4.0.0</kafka.version>
+    <jolokia-core.version>1.7.2</jolokia-core.version>
+    <lombok.version>1.18.32</lombok.version>
+    <maven-compiler-plugin.version>3.11.0</maven-compiler-plugin.version>
   </properties>
 
   <modules>
@@ -44,9 +47,19 @@
         <scope>import</scope>
       </dependency>
       <dependency>
+        <groupId>org.apache.kafka</groupId>
+        <artifactId>kafka-streams</artifactId>
+        <version>${kafka.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>org.apache.kafka</groupId>
+        <artifactId>kafka-clients</artifactId>
+        <version>${kafka.version}</version>
+      </dependency>
+      <dependency>
         <groupId>org.projectlombok</groupId>
         <artifactId>lombok</artifactId>
-        <version>1.18.32</version>
+        <version>${lombok.version}</version>
         <scope>provided</scope>
       </dependency>
       <dependency>
@@ -56,5 +69,17 @@
       </dependency>
     </dependencies>
   </dependencyManagement>
+
+  <build>
+    <pluginManagement>
+      <plugins>
+        <plugin>
+          <groupId>org.apache.maven.plugins</groupId>
+          <artifactId>maven-compiler-plugin</artifactId>
+          <version>${maven-compiler-plugin.version}</version>
+        </plugin>
+      </plugins>
+    </pluginManagement>
+  </build>
 
 </project>

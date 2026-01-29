@@ -4,7 +4,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.log4j.Log4j2;
 
 import net.iubris.ksm.common.dtos.MandelbrotRequest;
-import net.iubris.ksm.common.streams.KSMStreamsConfigurer;
+import net.iubris.ksm.common.exceptions.KSMException;
+import net.iubris.ksm.common.streams.AbstractKSMStreamsConfigurer;
 import net.iubris.ksm.generator.service.GeneratorService;
 
 import org.apache.kafka.common.serialization.Serde;
@@ -24,7 +25,7 @@ import org.springframework.kafka.support.serializer.JsonSerializer;
 @Log4j2
 @RequiredArgsConstructor
 @Configuration
-public class KSMGeneratorStreamsConfigurer extends KSMStreamsConfigurer {
+public class KSMGeneratorStreamsConfigurer extends AbstractKSMStreamsConfigurer {
 
 	private final GeneratorService generatorService;
 
@@ -44,7 +45,13 @@ public class KSMGeneratorStreamsConfigurer extends KSMStreamsConfigurer {
 
 		generateDataStream
 			.peek((k, v) -> log.info("Processing Mandelbrot generation request:{}", v))
-			.foreach((k, mandelbrotRequest) -> generatorService.generate(mandelbrotRequest));
+			.foreach((k, mandelbrotRequest) -> {
+				try {
+					generatorService.generate(mandelbrotRequest);
+				} catch (final KSMException e) {
+					log.error("Error during Mandelbrot generation for request:" + mandelbrotRequest, e);
+				}
+			});
 
 		final Topology topology = streamsBuilder.build();
 		return topology;

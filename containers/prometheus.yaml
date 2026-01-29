@@ -1,0 +1,32 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: 'kafka'
+    static_configs:
+      - targets: ['kafka:9404']
+
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  - job_name: 'ksm-provider'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['localhost:9989']
+
+  - job_name: 'ksm-generator'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['localhost:9991']
+
+  - job_name: 'ksm-calculator'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['localhost:9992']
+
+  - job_name: 'ksm-renderer'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['localhost:9993']

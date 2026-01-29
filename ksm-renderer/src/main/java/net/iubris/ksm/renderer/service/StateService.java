@@ -5,6 +5,8 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
+import org.springframework.stereotype.Service;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Builder.Default;
@@ -12,10 +14,8 @@ import lombok.Data;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-import org.springframework.stereotype.Service;
-
 /**
- * @author massimiliano.leone@capgemini.com
+ * @author massimiliano.leone@iubris.net
  *         - 29 dic 2025
  */
 @Service

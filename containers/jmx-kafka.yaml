@@ -1,0 +1,25 @@
+lowercaseOutputName: true
+lowercaseOutputLabelNames: true
+
+rules:
+ # Throughput Metrics
+- pattern: "kafka.server<type=BrokerTopicMetrics,name=MessagesInPerSec,topic=(.+)><>OneMinuteRate"
+  name: kafka_server_topic_messages_in_rate
+  type: GAUGE
+  labels:
+    topic: "$1"
+
+- pattern: kafka.server<type=ReplicaManager, name=UnderReplicatedPartitions><>Value
+  name: kafka_server_under_replicated_partitions
+  help: Number of under-replicated partitions (| ISR | < | all replicas |). Alert if value is greater than 0
+  type: GAUGE
+
+- pattern: kafka.controller<type=KafkaController, name=OfflinePartitionsCount><>Value
+  name: kafka_controller_offline_partitions_count
+  help: Number of partitions that do not have an active leader and are hence not writable or readable. Alert if value is greater than 0
+  type: GAUGE
+
+- pattern: kafka.controller<type=KafkaController, name=ActiveControllerCount><>Value
+  name: kafka_controller_active_controller_count
+  help: Number of active controllers in the cluster. Alert if the aggregated sum across all brokers in the cluster is anything other than 1 (there should be exactly one controller per cluster)
+  type: GAUGE

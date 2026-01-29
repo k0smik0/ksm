@@ -7,7 +7,7 @@ import lombok.extern.log4j.Log4j2;
 import net.iubris.ksm.common.dtos.MandelbrotRequest;
 import net.iubris.ksm.common.dtos.MandelbrotResult;
 import net.iubris.ksm.common.dtos.SessionGenerationData;
-import net.iubris.ksm.common.streams.KSMStreamsConfigurer;
+import net.iubris.ksm.common.streams.AbstractKSMStreamsConfigurer;
 import net.iubris.ksm.renderer.dto.MandelbrotActivity;
 import net.iubris.ksm.renderer.dto.RenderingCompletionMessage;
 import net.iubris.ksm.renderer.service.UpdaterService;
@@ -33,7 +33,7 @@ import org.springframework.kafka.support.serializer.JsonSerializer;
 
 @Log4j2
 @Configuration
-public class KSMRendererStreamsConfigurer extends KSMStreamsConfigurer {
+public class KSMRendererStreamsConfigurer extends AbstractKSMStreamsConfigurer {
 
 	public static final String COMPLETION_STORE = "completion-store";
 	public static final String COMPLETION = "completion";

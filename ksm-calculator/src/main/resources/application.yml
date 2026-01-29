@@ -1,11 +1,8 @@
 spring:
   application.name: ksm-calculator
-  config.import: configserver:http://${KSM_PROVIDER:localhost}:8079/config
+  config.import: configserver:http://${KSM_PROVIDER_HOST:localhost}:${KSM_PROVIDER_PORT:9989}/config
 #  cloud:
 #    config:
 #      enabled: true
 #      uri: http://localhost:8761
   profiles.include: common
-
-server:
-  port: 8082

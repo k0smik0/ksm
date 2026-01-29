@@ -5,7 +5,7 @@ import lombok.extern.log4j.Log4j2;
 import net.iubris.ksm.calculator.service.CalculatorService;
 import net.iubris.ksm.common.dtos.MandelbrotGenerationData;
 import net.iubris.ksm.common.dtos.MandelbrotResult;
-import net.iubris.ksm.common.streams.KSMStreamsConfigurer;
+import net.iubris.ksm.common.streams.AbstractKSMStreamsConfigurer;
 
 import org.apache.kafka.common.serialization.Serde;
 import org.apache.kafka.common.serialization.Serdes;
@@ -16,9 +16,9 @@ import org.apache.kafka.streams.kstream.Consumed;
 import org.apache.kafka.streams.kstream.KStream;
 import org.apache.kafka.streams.kstream.Produced;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.support.serializer.JsonDeserializer;
 import org.springframework.kafka.support.serializer.JsonSerializer;
-import org.springframework.stereotype.Component;
 
 /**
  *
@@ -28,8 +28,8 @@ import org.springframework.stereotype.Component;
  *
  */
 @Log4j2
-@Component
-public class KSMCalculatorStreamsConfigurer extends KSMStreamsConfigurer {
+@Configuration
+public class KSMCalculatorStreamsConfigurer extends AbstractKSMStreamsConfigurer {
 
 	@Autowired
 	private CalculatorService calculatorService;

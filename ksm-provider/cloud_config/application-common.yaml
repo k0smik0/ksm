@@ -1,5 +1,5 @@
 ksm:
-  endpoints.kafka: ${KSM_KAFKA_HOST:localhost}:9092
+  endpoints.kafka: ${KSM_KAFKA_HOST:localhost}:${KSM_KAFKA_PORT:9092}
 #  endpoints.kafka: 10.24.160.62:9192
   kafka:
     streams:
@@ -30,13 +30,22 @@ conteggi.logging:
 #  occurrenceDivisor: 100
 
 
+ksm.instanceIdSuffix: ${random.uuid}
 eureka:
-  client:
-    service-url:
-      defaultZone: http://${KSM_PROVIDER:localhost}:8079/eureka
-    fetch-registry: false
   instance:
-    prefer-ip-address: true
+    healthCheckUrlPath: /actuator/health
+    instanceId: ${spring.application.name}--${ksm.instanceIdSuffix}
+    leaseExpirationDurationInSeconds: 5
+    leaseRenewalIntervalInSeconds: 5
+    metadataMap:
+#      user.name: ${spring.security.user.name}
+#      user.password: ${spring.security.user.password}
+      startup: ${ksm.instanceIdSuffix}    #needed to trigger info and endpoint update after restart
+    preferIpAddress: true
+  client:
+    fetchRegistry: true
+    registryFetchIntervalSeconds: 5
+    serviceUrl.defaultZone: http://${KSM_PROVIDER_HOST:localhost}:${KSM_PROVIDER_PORT:9989}/eureka
 
 
 spring.boot.admin:
@@ -46,6 +55,31 @@ spring.boot.admin:
 #      name: ${spring.application.name}
 #      metadata:
 #        management.context-path: /actuator
-    url: http://${SPRING_BOOT_ADMIN_SERVER_HOST:localhost}:${SPRING_BOOT_ADMIN_SERVER_PORT:8079}/admin
+    url: http://${KSM_PRKSM_PROVIDER_HOST:localhost}:${KSM_PROVIDER_PORT:9989}/admin
   # this should be only for service-provider, but?
   discovery.ignored-services: "*redis*"
+
+
+management:
+  endpoints.web.exposure.include: "*"
+  endpoint:
+    health.show-details: ALWAYS
+    metrics.access: UNRESTRICTED
+    shutdown.access: UNRESTRICTED
+#  security.enabled: false
+  info:
+    env.enabled: true
+    git.mode: full
+  metrics:
+    wavefront.export.enabled: false
+    prometheus.export:
+      enabled: false
+      rsocket.enabled: false
+
+ksm.ports:
+  ksm-generator: 9991
+  ksm-calculator: 9992
+  ksm-renderer: 9993
+
+server.port: ${ksm.ports.${spring.application.name}}
+
